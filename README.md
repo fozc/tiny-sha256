@@ -1,11 +1,36 @@
 ﻿# tiny-sha256
 
-Lightweight SHA-256 implementation optimized for Cortex-M4 microcontrollers.
+Lightweight SHA-256 implementation for embedded systems.
 
-- **~1 KB flash** (`-Os`), **0 bytes BSS**, **~200 bytes runtime RAM**
 - No dynamic memory allocation — fully stack-based
 - No dependencies beyond `<string.h>`, `<stdint.h>`, `<stddef.h>`
 - Portable: GCC, Clang, MSVC, any C99 compiler
+
+## Memory use
+
+Example build with Arm GNU GCC 14.3.1, `-mcpu=cortex-m4 -mthumb -Os`.
+ROM (flash) usage is the sum of `.text` and `.rodata` in the library object files.
+
+| Library code | ROM (bytes) |
+| --- | ---: |
+| SHA-256 | 1,092 |
+| HMAC-SHA256 and PBKDF2 (additional) | 496 |
+| Total | 1,588 |
+
+These figures exclude C library code and linker padding. The final firmware
+size also depends on which sections the linker retains.
+
+The stack figures count library stack frames. Size the target stack with room
+for the caller, C library functions, and interrupts.
+
+| Call path | Stack (bytes) |
+| --- | ---: |
+| One-shot SHA-256 | 296 |
+| PBKDF2-HMAC-SHA256, password up to 64 bytes | 752 |
+| PBKDF2-HMAC-SHA256, password longer than 64 bytes | 824 |
+
+The stack figures come from `-fstack-usage` and the compiled call paths.
+The SHA-256 and HMAC/PBKDF2 object files have no BSS.
 
 ## API
 
@@ -31,6 +56,10 @@ sha256_update(&ctx, buf1, len1);
 sha256_update(&ctx, buf2, len2);
 sha256_final(&ctx, hash);
 ```
+
+A zero-length SHA-256 update leaves the context unchanged and accepts
+`data == NULL`. SHA-256 calls with nonzero input length require a valid data
+buffer.
 
 ### HMAC-SHA-256
 
@@ -118,6 +147,14 @@ The SHA-256 suite covers known answers, padding, incremental updates, and
 long inputs. The HMAC suite checks an RFC 4231 long-key vector with both APIs.
 PBKDF2 vectors cover multiple iteration counts, an empty password, and a
 password longer than the SHA-256 block size.
+
+The 512 KiB file test reads `test_512k.bin` from the working directory.
+Without the file, the suite reports `SKIP`. To run the file test, generate the
+fixture from the repository root with Python 3, then rerun `./test_sha256`.
+
+```sh
+python -c "import random; from pathlib import Path; rng = random.Random(20260325); Path('test_512k.bin').write_bytes(bytes(rng.getrandbits(8) for _ in range(512 * 1024)))"
+```
 
 ## License
 

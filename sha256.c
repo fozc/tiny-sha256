@@ -96,6 +96,10 @@ void sha256_init(sha256_ctx_t *ctx) {
 }
 
 void sha256_update(sha256_ctx_t *ctx, const uint8_t *data, size_t len) {
+    if (len == 0U) {
+        return;
+    }
+
     ctx->total_len += len;
  
     if (ctx->block_len > 0) {

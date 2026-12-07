@@ -226,8 +226,9 @@ static int test_incremental(void) {
         sha256_ctx_t ctx;
         sha256_init(&ctx);
         sha256_update(&ctx, (const uint8_t *)"a", 0);
-        sha256_update(&ctx, (const uint8_t *)"abc", 3);
-        sha256_update(&ctx, (const uint8_t *)"", 0);
+        sha256_update(&ctx, (const uint8_t *)"a", 1);
+        sha256_update(&ctx, NULL, 0);
+        sha256_update(&ctx, (const uint8_t *)"bc", 2);
 
         uint8_t hash[32];
         char hex[65];
